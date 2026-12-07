@@ -24,12 +24,13 @@ const vals = {
 for (const k of Object.keys(bank)) vals['bank.' + k] = esc(bank[k]);
 const dir = path.join(__dirname, '..', 'assets');
 let html = fs.readFileSync(path.join(dir, 'template.html'), 'utf8').replace(/\{\{([\w.]+)\}\}/g, (m, k) => (k in vals ? vals[k] : ''));
+if (items.length > 4) html = html.replace('</style>', 'th,td{padding:1.8mm 2.5mm}h1{margin-top:6mm}h2{margin-top:5.5mm}.note{margin-top:4mm}.foot{margin-top:3mm}@page{margin:10mm 14mm 10mm}</style>'); // keep longer invoices on one page
 const tmp = path.join(dir, '.render.html');
 fs.writeFileSync(tmp, html);
 (async () => {
   const b = await pw.chromium.launch(); const p = await b.newPage();
   await p.goto('file://' + tmp); await p.waitForTimeout(400);
-  await p.pdf({ path: outPath, format: 'A4', printBackground: true, preferCSSPageSize: true });
+  await p.pdf({ path: outPath, format: 'A4', printBackground: true, preferCSSPageSize: true, scale: items.length > 4 ? 0.88 : 1 });
   await p.screenshot({ path: outPath.replace(/\.pdf$/, '') + '-preview.png', fullPage: true });
   await b.close(); fs.unlinkSync(tmp);
   console.log('total', R(sub + vat), '->', outPath);
